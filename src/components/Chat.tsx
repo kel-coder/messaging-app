@@ -13,6 +13,7 @@ export default function Chat() {
   const [newMessage, setNewMessage] = useState('');
   const [isConnected, setIsConnected] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
+  const [rateLimitWarning, setRateLimitWarning] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -31,11 +32,13 @@ export default function Chat() {
       timeout: 20000,
     });
 
+    // Store instance immediately so sendMessage never sees a null socket
+    setSocket(socketInstance);
+
     // Connection event handlers
     socketInstance.on('connect', () => {
       console.log('✅ Connected to server:', socketInstance.id);
       setIsConnected(true);
-      setSocket(socketInstance);
     });
 
     socketInstance.on('disconnect', (reason) => {
@@ -46,6 +49,12 @@ export default function Chat() {
     socketInstance.on('connect_error', (error) => {
       console.error('🚨 Connection error:', error);
       setIsConnected(false);
+    });
+
+    // Fix #4: Handle rate limit feedback from server
+    socketInstance.on('rate_limited', () => {
+      setRateLimitWarning(true);
+      setTimeout(() => setRateLimitWarning(false), 3000);
     });
 
     // Listen for messages
@@ -66,9 +75,17 @@ export default function Chat() {
       socketInstance.off('disconnect');
       socketInstance.off('connect_error');
       socketInstance.off('message');
+      socketInstance.off('rate_limited');
       socketInstance.disconnect();
     };
-  }, []); // Remove socket dependency to prevent re-initialization
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Fix #2: Register username with server once socket + profile are both ready.
+  // Server stores the username so messages can't be spoofed client-side.
+  useEffect(() => {
+    if (!socket || !userProfile) return;
+    socket.emit('register', { username: userProfile.username });
+  }, [socket, userProfile]);
 
   useEffect(() => {
     // Auto-scroll to bottom when new messages arrive
@@ -77,27 +94,15 @@ export default function Chat() {
 
   const sendMessage = (e: React.FormEvent) => {
     e.preventDefault();
-    if (newMessage.trim() && socket && userProfile) {
-      const message: Message = {
-        id: Date.now().toString(),
-        text: newMessage.trim(),
-        username: userProfile.username,
-        timestamp: Date.now(),
-        avatar: userProfile.avatar,
-      };
+    if (!newMessage.trim() || !socket || !userProfile || !isConnected) return;
 
-      console.log('Sending message:', message);
-      console.log('Socket connected:', socket.connected);
-      socket.emit('message', message);
-      setNewMessage('');
-    } else {
-      console.log('Cannot send message:', {
-        hasMessage: !!newMessage.trim(),
-        hasSocket: !!socket,
-        hasUserProfile: !!userProfile,
-        socketConnected: socket?.connected
-      });
-    }
+    // Fix #2 + #3: Only send text and avatar.
+    // The server assigns the ID (crypto.randomUUID) and attaches the verified username.
+    socket.emit('message', {
+      text: newMessage.trim(),
+      avatar: userProfile.avatar,
+    });
+    setNewMessage('');
   };
 
   const handleProfileComplete = (profile: UserProfile) => {
@@ -248,12 +253,20 @@ export default function Chat() {
         <div ref={messagesEndRef} />
       </div>
 
+      {/* Rate limit warning */}
+      {rateLimitWarning && (
+        <div className="px-4 py-2 text-sm text-center font-medium"
+          style={{ backgroundColor: currentTheme.colors.error, color: currentTheme.colors.textAccent }}>
+          Slow down! Max 10 messages per 5 seconds.
+        </div>
+      )}
+
       {/* Message Input */}
-      <div 
-        style={{ 
+      <div
+        style={{
           backgroundColor: currentTheme.colors.secondary,
-          borderTopColor: currentTheme.colors.border 
-        }} 
+          borderTopColor: currentTheme.colors.border
+        }}
         className="border-t p-4"
       >
         <form onSubmit={sendMessage} className="flex gap-2">
