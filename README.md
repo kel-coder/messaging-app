@@ -1,36 +1,88 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Real-time Messaging App
+
+A real-time group chat application built with Next.js and Socket.IO, featuring WhatsApp-style message status, typing indicators, and multiple themes.
+
+## Features
+
+- **Real-time messaging** — instant delivery via WebSockets (Socket.IO)
+- **WhatsApp-style message status** — single tick (sending), double grey ticks (delivered), double blue ticks (read)
+- **Typing indicators** — animated dots show when others are typing
+- **Online users count** — live count of connected users in the header
+- **User profiles** — username, display name, bio, and emoji avatar
+- **7 themes** — Light, Dark, Ocean, Forest, Sunset, Lavender, Cyberpunk
+- **Rate limiting** — max 10 messages per 5 seconds per user
+- **Security** — server-side username verification, input sanitization, ID collision prevention
+
+## Tech Stack
+
+- **Frontend** — Next.js 15 (App Router), React, Tailwind CSS
+- **Backend** — Custom Node.js server with Socket.IO
+- **Real-time** — Socket.IO (polling + WebSocket upgrade)
 
 ## Getting Started
 
-First, run the development server:
+Install dependencies:
+
+```bash
+npm install
+```
+
+Run the development server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+> **Note:** Use `npm run dev` (not `next dev`) — the app runs on a custom Node.js server (`server.js`) to support Socket.IO.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Project Structure
 
-## Learn More
+```
+messaging-app/
+├── server.js                  # Custom Node.js + Socket.IO server
+├── src/
+│   ├── app/
+│   │   ├── layout.tsx         # Root layout with ThemeProvider
+│   │   ├── page.tsx           # Entry point
+│   │   └── globals.css
+│   ├── components/
+│   │   ├── Chat.tsx           # Main chat UI and socket logic
+│   │   └── ProfileSetup.tsx   # Profile creation / editing
+│   ├── contexts/
+│   │   └── ThemeContext.tsx   # Theme and user profile state
+│   └── types/
+│       └── index.ts           # Shared types, theme definitions
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Socket.IO Events
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Direction | Event | Description |
+|---|---|---|
+| Client → Server | `register` | Send username, displayName, avatar on connect |
+| Client → Server | `message` | Send a chat message |
+| Client → Server | `typing_start` | Notify others that you started typing |
+| Client → Server | `typing_stop` | Notify others that you stopped typing |
+| Client → Server | `read_receipt` | Tell the server you've seen a message |
+| Server → Client | `message` | Broadcast a new message to the room |
+| Server → Client | `users_update` | Updated list of online users |
+| Server → Client | `typing_update` | Names of users currently typing |
+| Server → Client | `message_read` | Notify sender their message was read |
+| Server → Client | `rate_limited` | Warn client they're sending too fast |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Environment Variables
 
-## Deploy on Vercel
+| Variable | Default | Description |
+|---|---|---|
+| `PORT` | `3000` | Port the server listens on |
+| `NODE_ENV` | `development` | Set to `production` for production builds |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Production
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Build and start:
+
+```bash
+npm run build
+NODE_ENV=production node server.js
+```

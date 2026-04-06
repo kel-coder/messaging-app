@@ -4,6 +4,14 @@ export interface Message {
   username: string;
   timestamp: number;
   avatar?: string;
+  clientMsgId?: string;
+  status?: 'sending' | 'delivered' | 'read';
+}
+
+export interface OnlineUser {
+  username: string;
+  displayName: string;
+  avatar: string;
 }
 
 export interface UserProfile {
