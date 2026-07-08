@@ -2,6 +2,8 @@
 
 A real-time group chat application built with Next.js and Socket.IO, featuring WhatsApp-style message status, typing indicators, and multiple themes.
 
+> **Study project** — this is a learning exercise for exploring real-time communication with WebSockets, Next.js custom servers, and Socket.IO. It is not intended for production use.
+
 ## Features
 
 - **Real-time messaging** — instant delivery via WebSockets (Socket.IO)
@@ -33,8 +35,7 @@ Run the development server:
 npm run dev
 ```
 
-Open [http://loc
-alhost:3000](http://localhost:3000) in your browser.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 > **Note:** Use `npm run dev` (not `next dev`) — the app runs on a custom Node.js server (`server.js`) to support Socket.IO.
 
